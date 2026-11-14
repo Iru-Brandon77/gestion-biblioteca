@@ -1,0 +1,21 @@
+# Backend (Go)
+backend/*.exe
+backend/bin/
+
+# Frontend (Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Variables de entorno
+.env
+.env.local
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Archivos temporales de Word
+~$*
