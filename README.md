@@ -6,9 +6,9 @@ Sistema web de gestión de inventario para una biblioteca que alquila libros fí
 
 ```
 gestion-biblioteca/
-├── backend/          ← Go (tiene su go.mod)
-├── frontend/         ← Next.js (tiene su package.json)
-├── docs/             ← el PDF del informe
+├── backend/          ← Go 
+├── frontend/         ← Next.js 
+├── docs/            
 ├── .gitignore
 └── README.md
 ```
