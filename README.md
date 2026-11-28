@@ -24,7 +24,7 @@ Backend:
 
 ```bash
 cd backend
-go run .
+go run ./cmd/api
 ```
 
 Frontend:

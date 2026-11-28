@@ -4,6 +4,10 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/Iru-Brandon77/gestion-biblioteca/backend/internal/books"
+	"github.com/Iru-Brandon77/gestion-biblioteca/backend/internal/clients"
+	"github.com/Iru-Brandon77/gestion-biblioteca/backend/internal/rentals"
+	"github.com/Iru-Brandon77/gestion-biblioteca/backend/internal/routes"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
@@ -35,6 +39,24 @@ func main() {
 			"status":  "ok",
 		})
 	})
+
+	//Conexión del módulo de libros
+	bookRepository := books.NewBookRepository("data/books.json")
+	bookService := books.NewBookService(bookRepository)
+	bookHandler := books.NewBookHandler(bookService)
+	routes.RegisterBookRoutes(router, bookHandler)
+
+	//Conexión del módulo de clientes
+	clientRepository := clients.NewClientRepository("data/clients.json")
+	clientService := clients.NewClientService(clientRepository)
+	clientHandler := clients.NewClientHandler(clientService)
+	routes.RegisterClientRoutes(router, clientHandler)
+
+	//Conexión del módulo de alquileres
+	rentalRepository := rentals.NewRentalRepository("data/rentals.json")
+	rentalService := rentals.NewRentalService(rentalRepository, bookService, clientService)
+	rentalHandler := rentals.NewRentalHandler(rentalService)
+	routes.RegisterRentalRoutes(router, rentalHandler)
 
 	//Servidor iniciado
 	log.Printf("Servidor iniciado en http://localhost:8080")

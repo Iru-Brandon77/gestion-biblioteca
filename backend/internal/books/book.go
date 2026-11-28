@@ -2,7 +2,7 @@ package books
 
 import "time"
 
-// Esta estructura representa a un libro del inventrario
+// Esta estructura representa a un libro del inventario
 type Book struct {
 	ID              string    `json:"id"`
 	Title           string    `json:"title"`
@@ -11,7 +11,7 @@ type Book struct {
 	Genre           string    `json:"genre"`
 	ISBN            string    `json:"isbn"`
 	TotalCopies     int       `json:"totalCopies"`
-	AvaliableCopies int       `json:"avaliableCopies"`
+	AvailableCopies int       `json:"availableCopies"`
 	CreatedAt       time.Time `json:"createdAt"`
 }
 

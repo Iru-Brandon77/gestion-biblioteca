@@ -16,6 +16,8 @@ var (
 	ErrInvalidBook    = errors.New("invalid book")
 	ErrBookHasRentals = errors.New("can not deleted this book because it has rentals")
 	ErrInvalidStock   = errors.New("The total quantity cannot be less than the number of items rented.")
+	ErrNoCopies       = errors.New("no hay copias disponibles de este libro")
+	ErrNoRentedCopies = errors.New("este libro no tiene copias alquiladas")
 )
 
 // Struct para los datos recibidos para crear o editar un libro
@@ -131,7 +133,7 @@ func (s *BookService) Create(input BookInput) (Book, error) {
 		Genre:           strings.TrimSpace(input.Genre),
 		ISBN:            strings.TrimSpace(input.ISBN),
 		TotalCopies:     input.TotalCopies,
-		AvaliableCopies: input.TotalCopies,
+		AvailableCopies: input.TotalCopies,
 		CreatedAt:       time.Now(),
 	}
 	updateBooks := append(books, newBook)
@@ -164,7 +166,7 @@ func (s *BookService) Update(id string, input BookInput) (Book, error) {
 		return Book{}, ErrBookNotFound
 	}
 	currentBook := books[index]
-	rentedCopies := currentBook.TotalCopies - currentBook.AvaliableCopies
+	rentedCopies := currentBook.TotalCopies - currentBook.AvailableCopies
 
 	if input.TotalCopies < rentedCopies {
 		return Book{}, ErrInvalidStock
@@ -178,8 +180,8 @@ func (s *BookService) Update(id string, input BookInput) (Book, error) {
 		Genre:           strings.TrimSpace(input.Genre),
 		ISBN:            strings.TrimSpace(input.ISBN),
 		TotalCopies:     input.TotalCopies,
-		AvaliableCopies: input.TotalCopies - rentedCopies,
-		CreatedAt:       time.Now(),
+		AvailableCopies: input.TotalCopies - rentedCopies,
+		CreatedAt:       currentBook.CreatedAt,
 	}
 	updateBooks := append([]Book{}, books...)
 	updateBooks[index] = updatedBook
@@ -200,7 +202,7 @@ func (s *BookService) Delete(id string) error {
 	for _, book := range books {
 		if book.ID == id {
 			found = true
-			if book.AvaliableCopies < book.TotalCopies {
+			if book.AvailableCopies < book.TotalCopies {
 				return ErrBookHasRentals
 			}
 			continue
@@ -211,6 +213,54 @@ func (s *BookService) Delete(id string) error {
 		return ErrBookNotFound
 	}
 	return s.repository.SaveAll(updatedBooks)
+}
+
+// Calcular la nueva cantidad de copias disponibles sin modificar el libro original
+func changeAvailableCopies(book Book, change int) (Book, error) {
+	newAvailable := book.AvailableCopies + change
+	if newAvailable < 0 {
+		return Book{}, ErrNoCopies
+	}
+	if newAvailable > book.TotalCopies {
+		return Book{}, ErrNoRentedCopies
+	}
+	updatedBook := book
+	updatedBook.AvailableCopies = newAvailable
+	return updatedBook, nil
+}
+
+// Sumar o restar copias disponibles de un libro y guardar el cambio
+func (s *BookService) updateAvailableCopies(id string, change int) (Book, error) {
+	books, err := s.repository.GetAll()
+	if err != nil {
+		return Book{}, err
+	}
+	for i, book := range books {
+		if book.ID != id {
+			continue
+		}
+		updatedBook, err := changeAvailableCopies(book, change)
+		if err != nil {
+			return Book{}, err
+		}
+		updatedBooks := append([]Book{}, books...)
+		updatedBooks[i] = updatedBook
+		if err := s.repository.SaveAll(updatedBooks); err != nil {
+			return Book{}, err
+		}
+		return updatedBook, nil
+	}
+	return Book{}, ErrBookNotFound
+}
+
+// Descontar una copia cuando se alquila un libro
+func (s *BookService) TakeCopy(id string) (Book, error) {
+	return s.updateAvailableCopies(id, -1)
+}
+
+// Sumar una copia cuando se devuelve un libro
+func (s *BookService) ReturnCopy(id string) (Book, error) {
+	return s.updateAvailableCopies(id, 1)
 }
 
 // Funcion para filtrar libros

@@ -1,1 +1,83 @@
-
+[
+ {
+  "id": "468892382f965a167ea56e8dbea60e20",
+  "firstName": "Ana María",
+  "lastName": "Pérez López",
+  "idNumber": "1712345675",
+  "email": "ana@gmail.com",
+  "phone": "0991234567",
+  "registeredAt": "2026-11-28T16:22:16.1442413-05:00"
+ },
+ {
+  "id": "898595a7f8515d3ed54342bb73234428",
+  "firstName": "Carlos Andrés",
+  "lastName": "Mora Vega",
+  "idNumber": "1704567898",
+  "email": "carlos.mora@example.com",
+  "phone": "0991112233",
+  "registeredAt": "2026-11-28T16:37:24.0634702-05:00"
+ },
+ {
+  "id": "a6dbe6dada82547b78fe0db017878d09",
+  "firstName": "María José",
+  "lastName": "Castro Ruiz",
+  "idNumber": "0908765431",
+  "email": "maria.castro@example.com",
+  "phone": "0982223344",
+  "registeredAt": "2026-11-28T16:37:24.0639894-05:00"
+ },
+ {
+  "id": "ff06f07cc5e84503013a26384ce2a6bd",
+  "firstName": "Luis Fernando",
+  "lastName": "Pazmiño Torres",
+  "idNumber": "0102345675",
+  "email": "luis.pazmino@example.com",
+  "phone": "0973334455",
+  "registeredAt": "2026-11-28T16:37:24.0645261-05:00"
+ },
+ {
+  "id": "b90d165a57fd4815e5243d6a2c7056b4",
+  "firstName": "Daniela",
+  "lastName": "Jaramillo Ortiz",
+  "idNumber": "1103456784",
+  "email": "daniela.jaramillo@example.com",
+  "phone": "0964445566",
+  "registeredAt": "2026-11-28T16:37:24.0650522-05:00"
+ },
+ {
+  "id": "470c42f12843f40c06758e5d83d262f5",
+  "firstName": "Jorge",
+  "lastName": "Benítez Salazar",
+  "idNumber": "1805678909",
+  "email": "jorge.benitez@example.com",
+  "phone": "0995556677",
+  "registeredAt": "2026-11-28T16:37:24.0655793-05:00"
+ },
+ {
+  "id": "f63746333aa76f9191329af54dcc6455",
+  "firstName": "Valeria",
+  "lastName": "Zambrano Cedeño",
+  "idNumber": "1306789015",
+  "email": "valeria.zambrano@example.com",
+  "phone": "0986667788",
+  "registeredAt": "2026-11-28T16:37:24.0655793-05:00"
+ },
+ {
+  "id": "bf04bb07900ecfe20122801aa03895b8",
+  "firstName": "Diego",
+  "lastName": "Ramírez Aguilar",
+  "idNumber": "0707890125",
+  "email": "diego.ramirez@example.com",
+  "phone": "0977778899",
+  "registeredAt": "2026-11-28T16:37:24.0661435-05:00"
+ },
+ {
+  "id": "c6b03111e8ecb5c212fb7e7f724fcd37",
+  "firstName": "Camila",
+  "lastName": "Andrade Paredes",
+  "idNumber": "2308901236",
+  "email": "camila.andrade@example.com",
+  "phone": "0968889900",
+  "registeredAt": "2026-11-28T16:37:24.066666-05:00"
+ }
+]
