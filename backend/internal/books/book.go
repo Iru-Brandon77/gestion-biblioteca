@@ -2,7 +2,7 @@ package books
 
 import "time"
 
-// Esta estructura representa a un libro del inventario
+// Book representa un libro del inventario y sus copias.
 type Book struct {
 	ID              string    `json:"id"`
 	Title           string    `json:"title"`
@@ -15,9 +15,11 @@ type Book struct {
 	CreatedAt       time.Time `json:"createdAt"`
 }
 
-// Esta estructura nos permite filtrar los libros
+// BookFilter agrupa los criterios de búsqueda que llegan por la URL.
 type BookFilter struct {
 	Query        string
 	Availability string
+	Genre        string
 	SortBy       string
+	Order        string
 }

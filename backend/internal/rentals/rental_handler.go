@@ -9,18 +9,30 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Esta estructura recibe las solicitudes HTTP de alquileres
-type RentalHandler struct {
-	service *RentalService
+// RentalManager es la interfaz con las operaciones que el handler necesita.
+type RentalManager interface {
+	GetHistory(bookID string, clientID string) ([]RentalDetail, error)
+	GetActive() ([]RentalDetail, error)
+	GetOverdue() ([]RentalDetail, error)
+	GetByID(id string) (Rental, error)
+	Rent(input RentalInput) (Rental, error)
+	Return(id string) (Rental, error)
 }
 
-func NewRentalHandler(service *RentalService) *RentalHandler {
+// RentalHandler recibe las peticiones HTTP de alquileres y responde en JSON.
+type RentalHandler struct {
+	service RentalManager
+}
+
+// NewRentalHandler crea el handler con el servicio de alquileres.
+func NewRentalHandler(service RentalManager) *RentalHandler {
 	return &RentalHandler{
 		service: service,
 	}
 }
 
-// Convertir los errores del servicio en códigos HTTP
+// errorStatus traduce los errores de alquileres, libros y clientes a códigos HTTP:
+// 404 no encontrado, 409 conflicto de stock o estado, 400 datos inválidos.
 func errorStatus(err error) int {
 	switch {
 	case errors.Is(err, ErrRentalNotFound), errors.Is(err, books.ErrBookNotFound),
@@ -36,12 +48,12 @@ func errorStatus(err error) int {
 	}
 }
 
-// Responder con un error en formato JSON
+// respondError envía el error como {"error": "mensaje"} con su código HTTP.
 func respondError(c *gin.Context, err error) {
 	c.JSON(errorStatus(err), gin.H{"error": err.Error()})
 }
 
-// Listar el historial, con filtros opcionales por libro o cliente
+// GetHistory responde GET /api/rentals; acepta ?bookId= y ?clientId= opcionales.
 func (h *RentalHandler) GetHistory(c *gin.Context) {
 	rentals, err := h.service.GetHistory(c.Query("bookId"), c.Query("clientId"))
 	if err != nil {
@@ -51,7 +63,7 @@ func (h *RentalHandler) GetHistory(c *gin.Context) {
 	c.JSON(http.StatusOK, rentals)
 }
 
-// Listar los alquileres activos
+// GetActive responde GET /api/rentals/active.
 func (h *RentalHandler) GetActive(c *gin.Context) {
 	rentals, err := h.service.GetActive()
 	if err != nil {
@@ -61,7 +73,7 @@ func (h *RentalHandler) GetActive(c *gin.Context) {
 	c.JSON(http.StatusOK, rentals)
 }
 
-// Listar los alquileres atrasados
+// GetOverdue responde GET /api/rentals/overdue.
 func (h *RentalHandler) GetOverdue(c *gin.Context) {
 	rentals, err := h.service.GetOverdue()
 	if err != nil {
@@ -71,7 +83,7 @@ func (h *RentalHandler) GetOverdue(c *gin.Context) {
 	c.JSON(http.StatusOK, rentals)
 }
 
-// Obtener un alquiler por su identificador
+// GetByID responde GET /api/rentals/:id con un solo alquiler.
 func (h *RentalHandler) GetByID(c *gin.Context) {
 	rental, err := h.service.GetByID(c.Param("id"))
 	if err != nil {
@@ -81,7 +93,7 @@ func (h *RentalHandler) GetByID(c *gin.Context) {
 	c.JSON(http.StatusOK, rental)
 }
 
-// Registrar un alquiler nuevo
+// Rent responde POST /api/rentals y devuelve 201 con el alquiler creado.
 func (h *RentalHandler) Rent(c *gin.Context) {
 	var input RentalInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -96,7 +108,7 @@ func (h *RentalHandler) Rent(c *gin.Context) {
 	c.JSON(http.StatusCreated, rental)
 }
 
-// Registrar la devolución de un alquiler
+// Return responde POST /api/rentals/:id/return con el alquiler ya devuelto.
 func (h *RentalHandler) Return(c *gin.Context) {
 	rental, err := h.service.Return(c.Param("id"))
 	if err != nil {

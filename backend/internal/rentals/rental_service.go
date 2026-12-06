@@ -12,31 +12,53 @@ import (
 	"github.com/Iru-Brandon77/gestion-biblioteca/backend/internal/clients"
 )
 
-// Errores comunes del módulo de alquileres
+// Errores del módulo de alquileres. El handler los traduce a códigos HTTP.
 var (
 	ErrRentalNotFound  = errors.New("alquiler no encontrado")
 	ErrInvalidRental   = errors.New("datos del alquiler no válidos")
 	ErrAlreadyReturned = errors.New("este alquiler ya fue devuelto")
 )
 
-// Formato de fecha que se recibe desde la interfaz
+// Formato de fecha que se recibe en el JSON: AAAA-MM-DD.
 const dateLayout = "2006-01-02"
 
-// Struct para los datos recibidos para registrar un alquiler
+// RentalInput son los datos que llegan en el cuerpo JSON para registrar un alquiler.
 type RentalInput struct {
 	BookID   string `json:"bookId"`
 	ClientID string `json:"clientId"`
 	DueDate  string `json:"dueDate"`
 }
 
-// Esta estructura contiene la lógica de negocio de los alquileres
-type RentalService struct {
-	repository    *RentalRepository
-	bookService   *books.BookService
-	clientService *clients.ClientService
+// RentalStore es la interfaz que el servicio usa para leer y guardar alquileres.
+type RentalStore interface {
+	GetAll() ([]Rental, error)
+	SaveAll(rentals []Rental) error
 }
 
-func NewRentalService(repository *RentalRepository, bookService *books.BookService, clientService *clients.ClientService) *RentalService {
+// BookInventory es lo único que los alquileres necesitan del módulo de libros:
+// consultar libros y mover copias del stock.
+type BookInventory interface {
+	GetAll() ([]books.Book, error)
+	TakeCopy(id string) (books.Book, error)
+	ReturnCopy(id string) (books.Book, error)
+}
+
+// ClientFinder es lo único que los alquileres necesitan del módulo de clientes.
+type ClientFinder interface {
+	GetAll() ([]clients.Client, error)
+	GetByID(id string) (clients.Client, error)
+}
+
+// RentalService contiene las reglas de negocio de los alquileres.
+// Depende de interfaces, no de los servicios concretos de libros y clientes.
+type RentalService struct {
+	repository    RentalStore
+	bookService   BookInventory
+	clientService ClientFinder
+}
+
+// NewRentalService crea el servicio con sus tres dependencias.
+func NewRentalService(repository RentalStore, bookService BookInventory, clientService ClientFinder) *RentalService {
 	return &RentalService{
 		repository:    repository,
 		bookService:   bookService,
@@ -44,7 +66,8 @@ func NewRentalService(repository *RentalRepository, bookService *books.BookServi
 	}
 }
 
-// Convertir la fecha límite al final de ese día
+// parseDueDate convierte "AAAA-MM-DD" en las 23:59:59 de ese día.
+// Rechaza formatos incorrectos y fechas anteriores a hoy.
 func parseDueDate(value string, now time.Time) (time.Time, error) {
 	date, err := time.ParseInLocation(dateLayout, strings.TrimSpace(value), now.Location())
 	if err != nil {
@@ -57,12 +80,12 @@ func parseDueDate(value string, now time.Time) (time.Time, error) {
 	return dueDate, nil
 }
 
-// Revisar si un alquiler activo ya pasó su fecha límite
+// IsOverdue indica si un alquiler sigue activo y ya pasó su fecha límite.
 func IsOverdue(rental Rental, now time.Time) bool {
 	return rental.Status == StatusActive && now.After(rental.DueDate)
 }
 
-// Función para filtrar alquileres
+// FilterRentals devuelve una lista nueva con los alquileres que cumplen el criterio.
 func FilterRentals(rentals []Rental, predicate func(Rental) bool) []Rental {
 	result := make([]Rental, 0)
 	for _, rental := range rentals {
@@ -73,7 +96,7 @@ func FilterRentals(rentals []Rental, predicate func(Rental) bool) []Rental {
 	return result
 }
 
-// Generación de identificador único para cada alquiler
+// generateID crea un identificador aleatorio de 32 caracteres hexadecimales.
 func generateID() (string, error) {
 	bytes := make([]byte, 16)
 	if _, err := rand.Read(bytes); err != nil {
@@ -82,42 +105,75 @@ func generateID() (string, error) {
 	return hex.EncodeToString(bytes), nil
 }
 
-// Obtener el historial de alquileres, opcionalmente por libro o por cliente
-func (s *RentalService) GetHistory(bookID string, clientID string) ([]Rental, error) {
+// GetAll devuelve los alquileres tal como están guardados.
+func (s *RentalService) GetAll() ([]Rental, error) {
+	return s.repository.GetAll()
+}
+
+// addDetails agrega a cada alquiler el título del libro y el nombre del cliente
+// usando mapas por id para no recorrer las listas en cada alquiler.
+func addDetails(rentals []Rental, bookTitles map[string]string, clientNames map[string]string) []RentalDetail {
+	result := make([]RentalDetail, 0, len(rentals))
+	for _, rental := range rentals {
+		result = append(result, RentalDetail{
+			Rental:     rental,
+			BookTitle:  bookTitles[rental.BookID],
+			ClientName: clientNames[rental.ClientID],
+		})
+	}
+	return result
+}
+
+// findWithDetails filtra los alquileres con el criterio recibido
+// y les agrega los datos del libro y del cliente.
+func (s *RentalService) findWithDetails(predicate func(Rental) bool) ([]RentalDetail, error) {
 	rentals, err := s.repository.GetAll()
 	if err != nil {
 		return nil, err
 	}
-	return FilterRentals(rentals, func(rental Rental) bool {
+	bookList, err := s.bookService.GetAll()
+	if err != nil {
+		return nil, err
+	}
+	clientList, err := s.clientService.GetAll()
+	if err != nil {
+		return nil, err
+	}
+	bookTitles := make(map[string]string, len(bookList))
+	for _, book := range bookList {
+		bookTitles[book.ID] = book.Title
+	}
+	clientNames := make(map[string]string, len(clientList))
+	for _, client := range clientList {
+		clientNames[client.ID] = client.FirstName + " " + client.LastName
+	}
+	return addDetails(FilterRentals(rentals, predicate), bookTitles, clientNames), nil
+}
+
+// GetHistory devuelve todos los alquileres; bookID y clientID vacíos no filtran.
+func (s *RentalService) GetHistory(bookID string, clientID string) ([]RentalDetail, error) {
+	return s.findWithDetails(func(rental Rental) bool {
 		return (bookID == "" || rental.BookID == bookID) &&
 			(clientID == "" || rental.ClientID == clientID)
-	}), nil
+	})
 }
 
-// Obtener los alquileres que todavía no se devuelven
-func (s *RentalService) GetActive() ([]Rental, error) {
-	rentals, err := s.repository.GetAll()
-	if err != nil {
-		return nil, err
-	}
-	return FilterRentals(rentals, func(rental Rental) bool {
+// GetActive devuelve los alquileres que todavía no se devuelven.
+func (s *RentalService) GetActive() ([]RentalDetail, error) {
+	return s.findWithDetails(func(rental Rental) bool {
 		return rental.Status == StatusActive
-	}), nil
+	})
 }
 
-// Obtener los alquileres que ya pasaron su fecha límite
-func (s *RentalService) GetOverdue() ([]Rental, error) {
-	rentals, err := s.repository.GetAll()
-	if err != nil {
-		return nil, err
-	}
+// GetOverdue devuelve los alquileres activos que ya pasaron su fecha límite.
+func (s *RentalService) GetOverdue() ([]RentalDetail, error) {
 	now := time.Now()
-	return FilterRentals(rentals, func(rental Rental) bool {
+	return s.findWithDetails(func(rental Rental) bool {
 		return IsOverdue(rental, now)
-	}), nil
+	})
 }
 
-// Obtener un alquiler por su identificador
+// GetByID busca un alquiler por su id o devuelve ErrRentalNotFound.
 func (s *RentalService) GetByID(id string) (Rental, error) {
 	rentals, err := s.repository.GetAll()
 	if err != nil {
@@ -131,7 +187,8 @@ func (s *RentalService) GetByID(id string) (Rental, error) {
 	return Rental{}, ErrRentalNotFound
 }
 
-// Registrar un alquiler y descontar una copia del stock
+// Rent valida la fecha y el cliente, descuenta una copia y guarda el alquiler.
+// Si no se puede guardar, devuelve la copia para no dejar el stock incorrecto.
 func (s *RentalService) Rent(input RentalInput) (Rental, error) {
 	now := time.Now()
 	dueDate, err := parseDueDate(input.DueDate, now)
@@ -163,13 +220,15 @@ func (s *RentalService) Rent(input RentalInput) (Rental, error) {
 	}
 	updatedRentals := append(rentals, newRental)
 	if err := s.repository.SaveAll(updatedRentals); err != nil {
+		// Revertir: la copia ya se había descontado del libro.
 		s.bookService.ReturnCopy(input.BookID)
 		return Rental{}, err
 	}
 	return newRental, nil
 }
 
-// Registrar la devolución de un libro y sumar la copia al stock
+// Return marca el alquiler como devuelto y suma la copia al libro.
+// Un alquiler ya devuelto no se puede devolver otra vez.
 func (s *RentalService) Return(id string) (Rental, error) {
 	rentals, err := s.repository.GetAll()
 	if err != nil {
@@ -198,6 +257,7 @@ func (s *RentalService) Return(id string) (Rental, error) {
 	updatedRentals := append([]Rental{}, rentals...)
 	updatedRentals[index] = returnedRental
 	if err := s.repository.SaveAll(updatedRentals); err != nil {
+		// Revertir: la copia ya se había sumado al libro.
 		s.bookService.TakeCopy(returnedRental.BookID)
 		return Rental{}, err
 	}

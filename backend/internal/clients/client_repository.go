@@ -6,18 +6,22 @@ import (
 	"sync"
 )
 
+// ClientRepository guarda los clientes en un archivo JSON.
+// Sus campos son privados: solo se accede a ellos con GetAll y SaveAll.
 type ClientRepository struct {
 	filePath string
 	mutex    sync.RWMutex
 }
 
+// NewClientRepository crea el repositorio que usa el archivo indicado.
 func NewClientRepository(filePath string) *ClientRepository {
 	return &ClientRepository{
 		filePath: filePath,
 	}
 }
 
-// Función para leer todos los clientes
+// GetAll lee todos los clientes del archivo.
+// Si el archivo todavía no existe, devuelve una lista vacía.
 func (r *ClientRepository) GetAll() ([]Client, error) {
 	r.mutex.RLock()
 	defer r.mutex.RUnlock()
@@ -35,7 +39,8 @@ func (r *ClientRepository) GetAll() ([]Client, error) {
 	return clients, nil
 }
 
-// Función para guardar todos los clientes
+// SaveAll reemplaza el contenido del archivo con la lista recibida.
+// El mutex evita que dos peticiones escriban al mismo tiempo.
 func (r *ClientRepository) SaveAll(clients []Client) error {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()

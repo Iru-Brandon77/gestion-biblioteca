@@ -7,18 +7,29 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Esta estructura recibe las solicitudes HTTP de clientes
-type ClientHandler struct {
-	service *ClientService
+// ClientManager es la interfaz con las operaciones que el handler necesita.
+// El handler depende de ella y no de la implementación concreta del servicio.
+type ClientManager interface {
+	GetAll() ([]Client, error)
+	GetByID(id string) (Client, error)
+	Create(input ClientInput) (Client, error)
+	Update(id string, input ClientInput) (Client, error)
 }
 
-func NewClientHandler(service *ClientService) *ClientHandler {
+// ClientHandler recibe las peticiones HTTP de clientes y responde en JSON.
+type ClientHandler struct {
+	service ClientManager
+}
+
+// NewClientHandler crea el handler con el servicio de clientes.
+func NewClientHandler(service ClientManager) *ClientHandler {
 	return &ClientHandler{
 		service: service,
 	}
 }
 
-// Convertir los errores del servicio en códigos HTTP
+// errorStatus traduce cada error del servicio a su código HTTP:
+// 404 no encontrado, 409 cédula repetida, 400 datos inválidos y 500 lo demás.
 func errorStatus(err error) int {
 	switch {
 	case errors.Is(err, ErrClientNotFound):
@@ -32,12 +43,12 @@ func errorStatus(err error) int {
 	}
 }
 
-// Responder con un error en formato JSON
+// respondError envía el error como {"error": "mensaje"} con su código HTTP.
 func respondError(c *gin.Context, err error) {
 	c.JSON(errorStatus(err), gin.H{"error": err.Error()})
 }
 
-// Listar todos los clientes
+// GetAll responde GET /api/clients con todos los clientes.
 func (h *ClientHandler) GetAll(c *gin.Context) {
 	clients, err := h.service.GetAll()
 	if err != nil {
@@ -47,7 +58,7 @@ func (h *ClientHandler) GetAll(c *gin.Context) {
 	c.JSON(http.StatusOK, clients)
 }
 
-// Obtener un cliente por su identificador
+// GetByID responde GET /api/clients/:id con un solo cliente.
 func (h *ClientHandler) GetByID(c *gin.Context) {
 	client, err := h.service.GetByID(c.Param("id"))
 	if err != nil {
@@ -57,7 +68,7 @@ func (h *ClientHandler) GetByID(c *gin.Context) {
 	c.JSON(http.StatusOK, client)
 }
 
-// Registrar un cliente nuevo
+// Create responde POST /api/clients y devuelve 201 con el cliente creado.
 func (h *ClientHandler) Create(c *gin.Context) {
 	var input ClientInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -72,7 +83,7 @@ func (h *ClientHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, client)
 }
 
-// Actualizar los datos de un cliente
+// Update responde PUT /api/clients/:id con el cliente actualizado.
 func (h *ClientHandler) Update(c *gin.Context) {
 	var input ClientInput
 	if err := c.ShouldBindJSON(&input); err != nil {

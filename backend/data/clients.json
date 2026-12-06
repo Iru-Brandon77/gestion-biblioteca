@@ -13,8 +13,8 @@
   "firstName": "Carlos Andrés",
   "lastName": "Mora Vega",
   "idNumber": "1704567898",
-  "email": "carlos.mora@example.com",
-  "phone": "0991112233",
+  "email": "carlos.mora@gmail.com",
+  "phone": "0998765432",
   "registeredAt": "2026-11-28T16:37:24.0634702-05:00"
  },
  {
@@ -79,5 +79,14 @@
   "email": "camila.andrade@example.com",
   "phone": "0968889900",
   "registeredAt": "2026-11-28T16:37:24.066666-05:00"
+ },
+ {
+  "id": "f3d6b363a358ad8bb256b66de9d63d60",
+  "firstName": "Sofía Elena",
+  "lastName": "Guerrero Molina",
+  "idNumber": "1715234686",
+  "email": "sofia.guerrero@example.com",
+  "phone": "0987654321",
+  "registeredAt": "2026-12-06T12:21:48.9708692-05:00"
  }
 ]

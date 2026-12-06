@@ -2,7 +2,7 @@ package clients
 
 import "time"
 
-// Esta estructura representa a un cliente de la biblioteca
+// Client representa a una persona registrada que puede alquilar libros.
 type Client struct {
 	ID           string    `json:"id"`
 	FirstName    string    `json:"firstName"`

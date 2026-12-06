@@ -9,18 +9,18 @@ import (
 	"time"
 )
 
-// Libreria de errores comúnes del Módulo de libros
+// Errores del módulo de libros. El handler los traduce a códigos HTTP.
 var (
-	ErrBookNotFound   = errors.New("book not found")
-	ErrDuplicateBook  = errors.New("duplicate book")
-	ErrInvalidBook    = errors.New("invalid book")
-	ErrBookHasRentals = errors.New("can not deleted this book because it has rentals")
-	ErrInvalidStock   = errors.New("The total quantity cannot be less than the number of items rented.")
+	ErrBookNotFound   = errors.New("libro no encontrado")
+	ErrDuplicateBook  = errors.New("ya existe un libro con ese título y autor, o con ese ISBN")
+	ErrInvalidBook    = errors.New("datos del libro no válidos")
+	ErrBookHasRentals = errors.New("no se puede eliminar el libro porque tiene copias alquiladas")
+	ErrInvalidStock   = errors.New("el total de copias no puede ser menor que las copias alquiladas")
 	ErrNoCopies       = errors.New("no hay copias disponibles de este libro")
 	ErrNoRentedCopies = errors.New("este libro no tiene copias alquiladas")
 )
 
-// Struct para los datos recibidos para crear o editar un libro
+// BookInput son los datos que llegan en el cuerpo JSON para crear o editar un libro.
 type BookInput struct {
 	Title       string `json:"title"`
 	Author      string `json:"author"`
@@ -30,18 +30,28 @@ type BookInput struct {
 	TotalCopies int    `json:"totalCopies"`
 }
 
-// Esta función contiene la lógica de negocio de los libros
-type BookService struct {
-	repository *BookRepository
+// BookStore es la interfaz que el servicio usa para leer y guardar libros.
+// Así el servicio no depende del archivo JSON y se puede cambiar por una base de datos.
+type BookStore interface {
+	GetAll() ([]Book, error)
+	SaveAll(books []Book) error
 }
 
-func NewBookService(repository *BookRepository) *BookService {
+// BookService contiene las reglas de negocio de los libros.
+// Su campo es privado: los demás paquetes solo usan sus métodos públicos.
+type BookService struct {
+	repository BookStore
+}
+
+// NewBookService crea el servicio con cualquier almacenamiento que cumpla BookStore.
+func NewBookService(repository BookStore) *BookService {
 	return &BookService{
 		repository: repository,
 	}
 }
 
-// Validación de los datos de un libro
+// validateBookInput revisa los campos obligatorios, el año y las copias.
+// Devuelve ErrInvalidBook con el detalle del problema.
 func validateBookInput(input BookInput) error {
 	if strings.TrimSpace(input.Title) == "" ||
 		strings.TrimSpace(input.Author) == "" ||
@@ -57,7 +67,7 @@ func validateBookInput(input BookInput) error {
 	return nil
 }
 
-// Generación de identificador único para cada libro
+// generateID crea un identificador aleatorio de 32 caracteres hexadecimales.
 func generateID() (string, error) {
 	bytes := make([]byte, 16)
 	if _, err := rand.Read(bytes); err != nil {
@@ -66,7 +76,8 @@ func generateID() (string, error) {
 	return hex.EncodeToString(bytes), nil
 }
 
-// Comparación de dos libros para detectar duplicados
+// isDuplicate considera repetido un libro con el mismo ISBN,
+// o con el mismo título y autor sin importar mayúsculas.
 func isDuplicate(existing Book, input BookInput) bool {
 	sameTitle := strings.EqualFold(
 		strings.TrimSpace(existing.Title),
@@ -85,12 +96,12 @@ func isDuplicate(existing Book, input BookInput) bool {
 	return sameISBN || (sameTitle && sameAuthor)
 }
 
-// Obtener todos los libros
+// GetAll devuelve todos los libros registrados.
 func (s *BookService) GetAll() ([]Book, error) {
 	return s.repository.GetAll()
 }
 
-// Obtener un libro por un identificador
+// GetByID busca un libro por su id o devuelve ErrBookNotFound.
 func (s *BookService) GetByID(id string) (Book, error) {
 	books, err := s.repository.GetAll()
 	if err != nil {
@@ -104,7 +115,8 @@ func (s *BookService) GetByID(id string) (Book, error) {
 	return Book{}, ErrBookNotFound
 }
 
-// Registrar un libro
+// Create valida los datos, evita duplicados y guarda el libro nuevo.
+// Al crearlo, todas sus copias quedan disponibles.
 func (s *BookService) Create(input BookInput) (Book, error) {
 	if err := validateBookInput(input); err != nil {
 		return Book{}, err
@@ -143,7 +155,7 @@ func (s *BookService) Create(input BookInput) (Book, error) {
 	return newBook, nil
 }
 
-// Actualizar un libro
+// Update cambia los datos de un libro sin perder las copias que están alquiladas.
 func (s *BookService) Update(id string, input BookInput) (Book, error) {
 	if err := validateBookInput(input); err != nil {
 		return Book{}, err
@@ -166,6 +178,7 @@ func (s *BookService) Update(id string, input BookInput) (Book, error) {
 		return Book{}, ErrBookNotFound
 	}
 	currentBook := books[index]
+	// Las copias alquiladas se conservan; solo cambia cuántas quedan disponibles.
 	rentedCopies := currentBook.TotalCopies - currentBook.AvailableCopies
 
 	if input.TotalCopies < rentedCopies {
@@ -191,7 +204,8 @@ func (s *BookService) Update(id string, input BookInput) (Book, error) {
 	return updatedBook, nil
 }
 
-// Eliminar un libro
+// Delete quita un libro del inventario.
+// No lo permite si alguna de sus copias está alquilada.
 func (s *BookService) Delete(id string) error {
 	books, err := s.repository.GetAll()
 	if err != nil {
@@ -215,7 +229,8 @@ func (s *BookService) Delete(id string) error {
 	return s.repository.SaveAll(updatedBooks)
 }
 
-// Calcular la nueva cantidad de copias disponibles sin modificar el libro original
+// changeAvailableCopies suma o resta copias sobre una copia del libro.
+// No deja bajar de 0 ni pasar del total de copias.
 func changeAvailableCopies(book Book, change int) (Book, error) {
 	newAvailable := book.AvailableCopies + change
 	if newAvailable < 0 {
@@ -229,7 +244,7 @@ func changeAvailableCopies(book Book, change int) (Book, error) {
 	return updatedBook, nil
 }
 
-// Sumar o restar copias disponibles de un libro y guardar el cambio
+// updateAvailableCopies aplica el cambio de copias a un libro y guarda la lista.
 func (s *BookService) updateAvailableCopies(id string, change int) (Book, error) {
 	books, err := s.repository.GetAll()
 	if err != nil {
@@ -253,17 +268,17 @@ func (s *BookService) updateAvailableCopies(id string, change int) (Book, error)
 	return Book{}, ErrBookNotFound
 }
 
-// Descontar una copia cuando se alquila un libro
+// TakeCopy descuenta una copia disponible cuando se alquila el libro.
 func (s *BookService) TakeCopy(id string) (Book, error) {
 	return s.updateAvailableCopies(id, -1)
 }
 
-// Sumar una copia cuando se devuelve un libro
+// ReturnCopy suma una copia disponible cuando se devuelve el libro.
 func (s *BookService) ReturnCopy(id string) (Book, error) {
 	return s.updateAvailableCopies(id, 1)
 }
 
-// Funcion para filtrar libros
+// FilterBooks devuelve una lista nueva con los libros que cumplen el criterio.
 func FilterBooks(books []Book, predicate func(Book) bool) []Book {
 	result := make([]Book, 0)
 	for _, book := range books {

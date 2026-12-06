@@ -6,18 +6,22 @@ import (
 	"sync"
 )
 
+// RentalRepository guarda los alquileres en un archivo JSON.
+// Sus campos son privados: solo se accede a ellos con GetAll y SaveAll.
 type RentalRepository struct {
 	filePath string
 	mutex    sync.RWMutex
 }
 
+// NewRentalRepository crea el repositorio que usa el archivo indicado.
 func NewRentalRepository(filePath string) *RentalRepository {
 	return &RentalRepository{
 		filePath: filePath,
 	}
 }
 
-// Función para leer todos los alquileres
+// GetAll lee todos los alquileres del archivo.
+// Si el archivo todavía no existe, devuelve una lista vacía.
 func (r *RentalRepository) GetAll() ([]Rental, error) {
 	r.mutex.RLock()
 	defer r.mutex.RUnlock()
@@ -35,7 +39,8 @@ func (r *RentalRepository) GetAll() ([]Rental, error) {
 	return rentals, nil
 }
 
-// Función para guardar todos los alquileres
+// SaveAll reemplaza el contenido del archivo con la lista recibida.
+// El mutex evita que dos peticiones escriban al mismo tiempo.
 func (r *RentalRepository) SaveAll(rentals []Rental) error {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
