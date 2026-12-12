@@ -7,5 +7,41 @@
   "dueDate": "2026-12-15T23:59:59-05:00",
   "returnedAt": "2026-12-06T12:34:23.2565252-05:00",
   "status": "devuelto"
+ },
+ {
+  "id": "25f31fc780d7f524beebbd3e8575bf8e",
+  "bookId": "5a45ef5fb9359fbd09020a76ade698aa",
+  "clientId": "898595a7f8515d3ed54342bb73234428",
+  "rentedAt": "2026-12-06T14:16:35.5643116-05:00",
+  "dueDate": "2026-12-15T23:59:59-05:00",
+  "returnedAt": "2026-12-11T20:29:23.9743654-05:00",
+  "status": "devuelto"
+ },
+ {
+  "id": "d0b6b9b202d9ed9a185f478e643521e1",
+  "bookId": "5a45ef5fb9359fbd09020a76ade698aa",
+  "clientId": "1c1fc777116b7356660d6743768c6fb2",
+  "rentedAt": "2026-12-06T14:17:17.3534867-05:00",
+  "dueDate": "2026-12-15T23:59:59-05:00",
+  "returnedAt": "2026-12-06T14:18:12.0596142-05:00",
+  "status": "devuelto"
+ },
+ {
+  "id": "95180fe2ce5ac4ea40db003c4181da75",
+  "bookId": "562b94ccc096ff18b10cb77c44735349",
+  "clientId": "c6b03111e8ecb5c212fb7e7f724fcd37",
+  "rentedAt": "2026-12-07T11:30:02.5607966-05:00",
+  "dueDate": "2026-12-15T23:59:59-05:00",
+  "returnedAt": null,
+  "status": "activo"
+ },
+ {
+  "id": "d8ff3d81c287d2017401b975923da1c4",
+  "bookId": "816d18e727ab8c903d72711831b0b621",
+  "clientId": "468892382f965a167ea56e8dbea60e20",
+  "rentedAt": "2026-12-11T20:09:38.6003929-05:00",
+  "dueDate": "2026-12-20T23:59:59-05:00",
+  "returnedAt": "2026-12-11T20:16:04.1801118-05:00",
+  "status": "devuelto"
  }
 ]

@@ -1,16 +1,5 @@
 [
  {
-  "id": "6214497f7250ad4d2b261573536a54d5",
-  "title": "Cien años de soledad",
-  "author": "Gabriel García Márquez",
-  "year": 1967,
-  "genre": "Novela",
-  "isbn": "9789580431039",
-  "totalCopies": 1,
-  "availableCopies": 1,
-  "createdAt": "2026-11-28T16:37:24.0221094-05:00"
- },
- {
   "id": "2ce891c80414a7b4ef8309e348d061f5",
   "title": "El amor en los tiempos del cólera",
   "author": "Gabriel García Márquez",
@@ -271,7 +260,7 @@
   "genre": "Biografía",
   "isbn": "9789879423530",
   "totalCopies": 5,
-  "availableCopies": 5,
+  "availableCopies": 4,
   "createdAt": "2026-11-28T16:37:24.0592513-05:00"
  },
  {
@@ -361,5 +350,16 @@
   "totalCopies": 3,
   "availableCopies": 3,
   "createdAt": "2026-11-28T16:37:24.0629488-05:00"
+ },
+ {
+  "id": "e726f8974487b624cef870dd0ab722f0",
+  "title": "El túnel test unitario",
+  "author": "Ernesto Sabato",
+  "year": 1948,
+  "genre": "Novela",
+  "isbn": "",
+  "totalCopies": 2,
+  "availableCopies": 2,
+  "createdAt": "2026-12-11T19:59:10.7821865-05:00"
  }
 ]

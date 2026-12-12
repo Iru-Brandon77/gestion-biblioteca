@@ -88,5 +88,14 @@
   "email": "sofia.guerrero@example.com",
   "phone": "0987654321",
   "registeredAt": "2026-12-06T12:21:48.9708692-05:00"
+ },
+ {
+  "id": "1c1fc777116b7356660d6743768c6fb2",
+  "firstName": "Brandon Sandoval",
+  "lastName": "Guerrero Molina",
+  "idNumber": "1752805166",
+  "email": "sofia.guerrero@example.com",
+  "phone": "0987654321",
+  "registeredAt": "2026-12-06T14:15:16.6852215-05:00"
  }
 ]
